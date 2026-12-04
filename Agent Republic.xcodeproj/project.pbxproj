@@ -1,0 +1,190 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MascotView.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 = {isa = PBXBuildFile; fileRef = A10000000000000000000011; };
+		A10000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interface.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 = {isa = PBXBuildFile; fileRef = A10000000000000000000013; };
+		A10000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepublicController.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 = {isa = PBXBuildFile; fileRef = A10000000000000000000015; };
+		A10000000000000000000017 = {isa = XCLocalSwiftPackageReference; relativePath = Core; };
+		A10000000000000000000018 = {isa = XCSwiftPackageProductDependency; package = A10000000000000000000017; productName = RepublicCore; };
+		A10000000000000000000019 = {isa = PBXBuildFile; productRef = A10000000000000000000018; };
+		A10000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = folder; path = Core; sourceTree = "<group>"; };
+		A10000000000000000000021 /* republic-eino */ = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			path = "EinoRuntime/bin/republic-eino";
+			sourceTree = SOURCE_ROOT;
+		};
+		A10000000000000000000022 /* republic-eino in Executables */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000021;
+			settings = { ATTRIBUTES = (CodeSignOnCopy, ); };
+		};
+		A10000000000000000000023 /* Embed Eino */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (A10000000000000000000022);
+			name = "Embed Eino";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000001 /* main.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000002 /* main.swift */;
+		};
+		A10000000000000000000002 /* main.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = main.swift;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Agent Republic.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = "Agent Republic.app";
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		A10000000000000000000004 /* Root group */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000005 /* Agent Republic */,
+				A10000000000000000000006 /* Products */,
+				A10000000000000000000020 /* Core */,
+				A10000000000000000000021 /* republic-eino */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* Agent Republic */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000002 /* main.swift */, A10000000000000000000011, A10000000000000000000013, A10000000000000000000015);
+			path = "Agent Republic";
+			sourceTree = "<group>";
+		};
+		A10000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000003 /* Agent Republic.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000001 /* main.swift in Sources */, A10000000000000000000012, A10000000000000000000014, A10000000000000000000016);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000019);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000009 /* Agent Republic */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000C /* Target configurations */;
+			buildPhases = (
+				A10000000000000000000007 /* Sources */,
+				A10000000000000000000008 /* Frameworks */,
+				A10000000000000000000023 /* Embed Eino */,
+			);
+			buildRules = ();
+			dependencies = ();
+			packageProductDependencies = (A10000000000000000000018);
+			name = "Agent Republic";
+			productName = "Agent Republic";
+			productReference = A10000000000000000000003 /* Agent Republic.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1000000000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; };
+			buildConfigurationList = A1000000000000000000000B /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A10000000000000000000004 /* Root group */;
+			productRefGroup = A10000000000000000000006 /* Products */;
+			packageReferences = (A10000000000000000000017);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000009 /* Agent Republic */);
+		};
+		A1000000000000000000000B /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000D /* Debug */,
+				A1000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000C /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000F /* Debug */,
+				A10000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		A1000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.agent-republic";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.agent-republic";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+	};
+	rootObject = A1000000000000000000000A /* Project object */;
+}
