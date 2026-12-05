@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"github.com/cloudwego/eino/schema"
 )
 
 func TestPortableTurnResumesWithGoAndPreservesLegacyState(t *testing.T) {
@@ -21,7 +19,7 @@ func TestPortableTurnResumesWithGoAndPreservesLegacyState(t *testing.T) {
 	user := message{ID: civicID(), Text: "luna, plan a workshop", Date: swiftNow()}
 	selected := 0
 	runner := turnRunner{society: s, source: user, remaining: 3}
-	runner.http = func(_ context.Context, _ connection, _ string, messages []wireMessage, _ []wireTool, noThinking bool) (*schema.Message, error) {
+	runner.http = func(_ context.Context, _ connection, _ string, messages []wireMessage, _ []wireTool, noThinking bool) (*wireMessage, error) {
 		content := `{"ready":true,"fit":3}`
 		if noThinking {
 			selected++
@@ -39,7 +37,7 @@ func TestPortableTurnResumesWithGoAndPreservesLegacyState(t *testing.T) {
 				content = `{"text":"yes, i'm in.","association":{"action":"accept","name":"Workshop"},"continueDiscussion":false}`
 			}
 		}
-		return &schema.Message{Role: schema.Assistant, Content: content}, nil
+		return &wireMessage{Role: "assistant", Content: content}, nil
 	}
 	if err := runner.run(context.Background()); err != nil {
 		t.Fatal(err)

@@ -203,6 +203,24 @@ public struct EinoRuntime: Sendable {
         return result.clearHandoff == true
     }
 
+    public func prepareAttachment(at url: URL, mode: String, slot: String) async throws -> String {
+        struct Request: Encodable {
+            let version = 1
+            let operation = "attachment"
+            let filePath: String
+            let attachmentMode: String
+            let credentialSlot: String
+            let broker: BrokerAddress
+        }
+        let request = Request(filePath: url.path, attachmentMode: mode,
+                              credentialSlot: slot, broker: try await credentials.address())
+        let result = try await exchange(JSONEncoder().encode(request)) { _, _ in
+            throw RepublicError.invalidResponse
+        }
+        guard let text = result.text, !text.isEmpty else { throw RepublicError.invalidResponse }
+        return text
+    }
+
     public func probePlaywright(origin: String) async throws -> String {
         struct Request: Encodable {
             let version = 1
@@ -453,7 +471,8 @@ public struct EinoRuntime: Sendable {
             process.executableURL = executable
             process.arguments = ["ipc"]
             var environment = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "LANG": "en_US.UTF-8"]
-            for key in ["HOME", "TMPDIR", "AGENT_REPUBLIC_PLAYWRIGHT_DIR"] {
+            for key in ["HOME", "TMPDIR", "AGENT_REPUBLIC_PLAYWRIGHT_DIR",
+                        "AGENT_REPUBLIC_MCP_URL", "AGENT_REPUBLIC_MCP_TOOLS"] {
                 environment[key] = ProcessInfo.processInfo.environment[key]
             }
             process.environment = environment

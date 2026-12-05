@@ -13,7 +13,7 @@ public enum RepublicError: LocalizedError {
         case .missingCredential: "Connect a DeepSeek API key in Settings."
         case .credentialLocked: "Unlock the saved API key in Settings or in the agent’s profile."
         case .secureConnection: "Couldn’t establish a secure connection to DeepSeek. Check your network or VPN and try again."
-        case .agentRuntime(let message): "Eino: " + message
+        case .agentRuntime(let message): "" + message
         case .requestBudget: "The request limit for this turn was reached."
         case .networkUnavailable: "Couldn’t reach DeepSeek. Check your connection and try again."
         case .requestTimedOut: "DeepSeek didn’t respond in time. Check your connection and try again."

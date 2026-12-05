@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudwego/eino/components/tool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -15,17 +14,15 @@ func TestBrowserGrantAndMCPBridge(t *testing.T) {
 	if !permission.allowed("luna") || permission.allowed("other") {
 		t.Fatal("grant is not scoped to the agent")
 	}
-	off := false
-	permission.Eino = &off
-	if permission.allowed("luna") {
-		t.Fatal("disabled Eino offered browser tools")
-	}
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "fixture", Version: "1"}, nil)
 	called := 0
 	mcp.AddTool(server, &mcp.Tool{Name: "browser_navigate", Description: "Record navigation"}, func(_ context.Context, _ *mcp.CallToolRequest, in struct {
 		URL string `json:"url"`
-	}) (*mcp.CallToolResult, any, error) { called++; return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "- Page URL: " + in.URL + "\nFixture page"}}}, nil, nil })
+	}) (*mcp.CallToolResult, any, error) {
+		called++
+		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: "- Page URL: " + in.URL + "\nFixture page"}}}, nil, nil
+	})
 	left, right := mcp.NewInMemoryTransports()
 	host, err := server.Connect(ctx, left, nil)
 	if err != nil {
@@ -47,12 +44,12 @@ func TestBrowserGrantAndMCPBridge(t *testing.T) {
 	if err != nil || len(interactive) != 4 {
 		t.Fatalf("interactive tools: %v", err)
 	}
-	navigate := tools[0].(tool.InvokableTool)
-	output, err := navigate.InvokableRun(ctx, `{"url":"https://other.example.net"}`)
+	navigate := tools[0]
+	output, err := navigate.invoke(ctx, `{"url":"https://other.example.net"}`)
 	if err != nil || called != 0 || !strings.Contains(output, "outside") {
 		t.Fatalf("cross-origin dispatch: %s %v", output, err)
 	}
-	output, err = navigate.InvokableRun(ctx, `{"url":"https://example.com/welcome"}`)
+	output, err = navigate.invoke(ctx, `{"url":"https://example.com/welcome"}`)
 	if err != nil || called != 1 || !strings.Contains(output, "Fixture page") {
 		t.Fatalf("MCP dispatch: %s %v", output, err)
 	}

@@ -3,7 +3,103 @@ import RepublicCore
 
 @MainActor
 final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDelegate {
-    private enum Page { case welcome, connections, roster, organization, preparing, workspace, settings, plugins, projects }
+    private enum Page { case welcome, mode, template, connections, roster, organization, preparing, workspace, settings, plugins, projects }
+    private enum WorkspaceMode: String, CaseIterable, Codable {
+        case work, play
+
+        var choice: SetupChoice {
+            switch self {
+            case .work: .init(title: "Work", detail: "A space for team projects", symbol: "square.grid.2x2")
+            case .play: .init(title: "Play", detail: "A society sandbox", symbol: "gamecontroller")
+            }
+        }
+    }
+
+    private enum SocietyTemplate: String, CaseIterable, Codable {
+        case business, trading, code, content
+
+        var choice: SetupChoice {
+            switch self {
+            case .business: .init(title: "Business & Market Analysis", detail: "Strategies, markets and competitors", symbol: "chart.bar.xaxis")
+            case .trading: .init(title: "Trading & Alpha Research", detail: "Market signals and trading ideas", symbol: "chart.line.uptrend.xyaxis")
+            case .code: .init(title: "Code & Engineering", detail: "Development, review and maintenance", symbol: "chevron.left.forwardslash.chevron.right")
+            case .content: .init(title: "Content Creation & Strategy", detail: "Content ideas, audiences and distribution", symbol: "sparkles.rectangle.stack")
+            }
+        }
+    }
+
+    private struct SetupChoice {
+        let title: String
+        let detail: String
+        let symbol: String
+    }
+
+    private struct SetupPreferences: Codable {
+        var mode: WorkspaceMode = .work
+        var template: SocietyTemplate?
+
+        static func key(for id: UUID) -> String { "societySetup." + id.uuidString }
+
+        static func load(for id: UUID) -> Self {
+            guard let data = UserDefaults.standard.data(forKey: key(for: id)),
+                  let value = try? JSONDecoder().decode(Self.self, from: data) else { return Self() }
+            return value
+        }
+
+        func save(for id: UUID) {
+            if let data = try? JSONEncoder().encode(self) {
+                UserDefaults.standard.set(data, forKey: Self.key(for: id))
+            }
+        }
+    }
+
+    private enum SocietyPlugin: String, CaseIterable {
+        case files, vision, ocr, search, fetch, mcp, playwright
+
+        var title: String {
+            switch self {
+            case .files: "DeepSeek Files API"
+            case .vision: "Flash Vision"
+            case .ocr: "OCR API"
+            case .search: "Search API"
+            case .fetch: "Fetch API"
+            case .mcp: "MCP Go SDK"
+            case .playwright: "Playwright MCP"
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .files: "Attach documents for agents to read."
+            case .vision: "Analyze attached images or HTTPS image links."
+            case .ocr: "Extract text from a scan or document into the chat draft."
+            case .search: "Let agents search the web with DeepSeek."
+            case .fetch: "Let agents read public web pages with DeepSeek."
+            case .mcp:
+                ProcessInfo.processInfo.environment["AGENT_REPUBLIC_MCP_URL"] != nil &&
+                ProcessInfo.processInfo.environment["AGENT_REPUBLIC_MCP_TOOLS"] != nil
+                    ? "Use the configured third-party MCP tools in group chat."
+                    : "Requires a server URL and an allowed tool list."
+            case .playwright: "Send an HTTPS link to let an agent browse. Start with /browse to allow clicks and typing."
+            }
+        }
+
+        func isEnabled(in plugins: SocietyPlugins) -> Bool {
+            self == .playwright ? plugins.playwright : plugins.features?.contains(rawValue) == true
+        }
+
+        func setEnabled(_ enabled: Bool, in plugins: inout SocietyPlugins) {
+            if self == .playwright {
+                plugins.playwright = enabled
+            } else {
+                var features = Set(plugins.features ?? [])
+                if enabled { features.insert(rawValue) }
+                else { features.remove(rawValue) }
+                plugins.features = features.sorted()
+            }
+        }
+    }
+
     private enum Theme: String, CaseIterable {
         case dark = "Dark", light = "Light", system = "System"
 
@@ -43,7 +139,7 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
     private var drawerWidthConstraint: NSLayoutConstraint?
     private var sidebarWidth = CGFloat(UserDefaults.standard.object(forKey: "sidebarWidth") as? Double ?? 196)
     private var drawerWidth = CGFloat(UserDefaults.standard.object(forKey: "drawerWidth") as? Double ?? 256)
-    private var pluginDrafts: [UUID: SocietyPlugins] = [:]
+    private var draftSetup = SetupPreferences()
 
     private var sidebarKey = ""
     private var navigationDirection: CGFloat = 1
@@ -126,11 +222,11 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
     }
 
     private var isSetup: Bool {
-        [.connections, .organization, .roster, .preparing, .projects].contains(page)
+        [.mode, .template, .connections, .organization, .roster, .preparing, .projects].contains(page)
     }
 
     private func go(_ destination: Page) {
-        let order: [Page] = [.welcome, .connections, .organization, .roster, .preparing, .workspace]
+        let order: [Page] = [.welcome, .mode, .template, .connections, .organization, .roster, .preparing, .workspace]
         navigationDirection = (order.firstIndex(of: destination) ?? 7) >= (order.firstIndex(of: page) ?? 7) ? 1 : -1
         let changed = page != destination
         notice = ""
@@ -266,6 +362,8 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
         }
         let content = column(spacing: 13)
         switch page {
+        case .mode: modeSetup(in: content)
+        case .template: templateSetup(in: content)
         case .connections: connections(in: content, onboarding: true)
         case .organization: organization(in: content)
         case .roster: roster(in: content)
@@ -295,9 +393,10 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
             content.topAnchor.constraint(greaterThanOrEqualTo: pane.topAnchor, constant: 8).isActive = true
             content.bottomAnchor.constraint(lessThanOrEqualTo: pane.bottomAnchor, constant: -8).isActive = true
         } else {
-            let centered = page == .organization || page == .roster
-            let canvas = scroll(content, inset: page == .roster ? 15 : 17, centerWhenFits: centered)
-            place(canvas, in: pane, width: page == .roster ? nil : page == .projects ? 480 : 724)
+            let choosingSetup = page == .mode || page == .template
+            let centered = choosingSetup || page == .organization || page == .roster
+            let canvas = scroll(content, inset: choosingSetup ? 14 : page == .roster ? 15 : 17, centerWhenFits: centered)
+            place(canvas, in: pane, width: page == .roster ? nil : choosingSetup ? 536 : page == .projects ? 480 : 724)
             if page == .organization, let map = ideologyMap {
                 let preferred = map.heightAnchor.constraint(equalToConstant: 385)
                 preferred.priority = .init(490)
@@ -318,7 +417,9 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
         Palette.surface(footer, color: Palette.canvas, radius: 0)
         let previous: Page?
         switch page {
-        case .connections: previous = onboardingOrigin
+        case .mode: previous = onboardingOrigin
+        case .template: previous = .mode
+        case .connections: previous = .template
         case .projects: previous = .welcome
         case .organization: previous = .connections
         case .roster: previous = .organization
@@ -328,7 +429,7 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
         if let previous {
             let back = ActionButton("Back", symbol: "chevron.left", height: 41) { [weak self] in
                 guard let self, !busy else { return }
-                if self.page == .connections && previous == .workspace {
+                if self.page == .mode && previous == .workspace {
                     self.stagedInput = self.drafts[self.draftKey] ?? ""
                 }
                 self.go(previous)
@@ -421,8 +522,8 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
     private func newSociety() {
         guard !busy else { return }
         rememberDraft()
-        if page == .workspace || page == .settings { onboardingOrigin = page }
-        else if !isSetup { onboardingOrigin = .welcome }
+        onboardingOrigin = [.workspace, .settings, .plugins, .projects].contains(page) ? page : .welcome
+        draftSetup = SetupPreferences()
         draftAgents = []
         draftPreset = .capitalism
         draftViews = []
@@ -434,7 +535,67 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
         filter = ""
         showsChats = false
         asksAI = false
-        go(.connections)
+        go(.mode)
+    }
+
+    private func modeSetup(in stack: NSStackView) {
+        let choices = WorkspaceMode.allCases
+        setupChoices(title: "Choose a mode", choices: choices.map(\.choice), selected: draftSetup.mode.choice.title,
+                     illustrated: true, next: .template, in: stack) { [weak self] index in
+            self?.draftSetup.mode = choices[index]
+        }
+    }
+
+    private func templateSetup(in stack: NSStackView) {
+        let choices = SocietyTemplate.allCases
+        setupChoices(title: "Choose a society template", choices: choices.map(\.choice),
+                     selected: draftSetup.template?.choice.title, illustrated: false, next: .connections, in: stack) { [weak self] index in
+            self?.draftSetup.template = choices[index]
+        }
+    }
+
+    private func setupChoices(title: String, choices: [SetupChoice], selected: String?, illustrated: Bool,
+                              next: Page, in stack: NSStackView, select: @escaping (Int) -> Void) {
+        let heading = text(title, size: 26, weight: .semibold, centered: true)
+        let panel = column([heading], spacing: 16)
+        panel.edgeInsets = NSEdgeInsets(top: 20, left: 18, bottom: 18, right: 18)
+        Palette.surface(panel, color: Palette.ink.withAlphaComponent(0.032), radius: 22)
+        let options = illustrated ? row(spacing: 10) : column(spacing: 8)
+        if illustrated { options.distribution = .fillEqually }
+
+        let primary = ActionButton("Continue", prominent: true, symbol: "arrow.right", height: 43) { [weak self] in
+            self?.go(next)
+        }
+        primary.isEnabled = selected != nil
+        if primary.isEnabled { primary.keyEquivalent = "\r" }
+        setupPrimary = primary
+
+        for (index, choice) in choices.enumerated() {
+            let button = ActionButton(choice.title, symbol: illustrated ? nil : choice.symbol, leading: !illustrated,
+                                      height: illustrated ? 152 : 47) { [weak options, weak primary] in
+                select(index)
+                for (offset, view) in (options?.arrangedSubviews ?? []).enumerated() {
+                    if let option = view as? ActionButton {
+                        option.choiceSelected = offset == index
+                        option.isCurrent = offset == index
+                    }
+                }
+                primary?.isEnabled = true
+                primary?.keyEquivalent = "\r"
+            }
+            button.subtitle = choice.detail
+            button.setAccessibilityHelp(choice.detail)
+            button.choicePreview = illustrated ? choice.symbol : nil
+            button.choiceSelected = choice.title == selected
+            button.isCurrent = choice.title == selected
+            options.addArrangedSubview(button)
+            if !illustrated { stretch(button, in: options) }
+        }
+        panel.addArrangedSubview(options)
+        stretch(heading, in: panel)
+        stretch(options, in: panel)
+        stack.addArrangedSubview(panel)
+        stretch(panel, in: stack)
     }
 
     private func title(_ title: String, _ detail: String, in stack: NSStackView) {
@@ -591,118 +752,31 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
         }
 
         let saved = society.civic.plugins ?? SocietyPlugins()
-        let draft = pluginDrafts[society.id] ?? saved
-        let eino = pluginPanel(title: "Eino ADK", description: "Memory, task tools and multi-step agent actions.")
-        let toggle = ActionButton(saved.einoEnabled ? "Disable" : "Enable", height: 34) { [weak self] in
-            guard let self else { return }
-            perform {
-                try await self.updateSociety(society.id) { project in
-                    var plugins = project.civic.plugins ?? SocietyPlugins()
-                    plugins.eino = !plugins.einoEnabled
-                    project.civic.plugins = plugins
-                }
-            }
-        }
-        toggle.isEnabled = !busy
-        addPluginRow(row([text(saved.einoEnabled ? "Enabled" : "Disabled", size: 12, color: Palette.muted),
-                          horizontalSpace(), toggle]), to: eino)
-        addPluginRow(eino, to: content)
-
-        let browser = pluginPanel(title: "Playwright MCP", description: "Give one agent an isolated browser. Address them in the society chat.")
-        let agentIDs = society.agents.map { $0.id.uuidString }
-        let agent = ModelPicker(items: agentIDs, selected: draft.agentID?.uuidString ?? agentIDs.first)
-        for (index, item) in agent.itemArray.enumerated() {
-            item.title = society.agents[index].name
-            item.representedObject = society.agents[index].id
-        }
-        if let selected = draft.agentID, let index = society.agents.firstIndex(where: { $0.id == selected }) {
-            agent.selectItem(at: index)
-        } else if !agentIDs.isEmpty { agent.selectItem(at: 0) }
-        agent.compact = true
-        agent.controlHeight = 32
-        agent.setAccessibilityLabel("Agent with browser access")
-
-        let origin = NSTextField(string: draft.origin ?? "")
-        origin.placeholderString = "https://example.com"
-        origin.font = .systemFont(ofSize: 13)
-        origin.heightAnchor.constraint(equalToConstant: 29).isActive = true
-        origin.setAccessibilityLabel("Allowed web origin")
-        let interact = NSButton(checkboxWithTitle: "Allow clicks and typing", target: nil, action: nil)
-        interact.state = draft.interact ? .on : .off
-        let configurable = saved.einoEnabled && !busy && !society.agents.isEmpty
-        origin.isEnabled = configurable
-        agent.isEnabled = configurable
-        interact.isEnabled = configurable
-        addPluginRow(row([text("Agent", size: 13, weight: .medium), horizontalSpace(), agent]), to: browser)
-        addPluginRow(text("Website origin", size: 12, weight: .medium, color: Palette.muted), to: browser)
-        addPluginRow(origin, to: browser)
-        addPluginRow(interact, to: browser)
-        let connect = ActionButton(saved.playwright ? "Apply" : "Connect", prominent: true, height: 37) {
-            [weak self, weak agent, weak origin, weak interact] in
-            guard let self, let selected = agent?.selectedItem?.representedObject as? UUID,
-                  let entered = origin?.stringValue, let interact else { return }
-            var value = draft
-            value.agentID = selected
-            value.origin = entered
-            value.interact = interact.state == .on
-            pluginDrafts[society.id] = value
-            let draft = value
-            perform {
-                let normalized = try await self.core.probePlaywright(origin: entered)
-                var approved = draft
-                approved.origin = normalized
-                approved.playwright = true
-                let playwright = approved
-                try await self.updateSociety(society.id) { project in
-                    var plugins = playwright
-                    plugins.eino = project.civic.plugins?.eino
-                    project.civic.plugins = plugins
-                }
-                self.pluginDrafts[society.id] = nil
-            }
-        }
-        connect.isEnabled = configurable
-        var actions: [NSView] = []
-        if saved.playwright {
-            let disconnect = ActionButton("Disconnect", height: 37) { [weak self] in
+        for plugin in SocietyPlugin.allCases {
+            let toggle = PluginSwitch(enabled: plugin.isEnabled(in: saved), label: plugin.title) { [weak self] enabled in
                 guard let self else { return }
                 perform {
                     try await self.updateSociety(society.id) { project in
                         var plugins = project.civic.plugins ?? SocietyPlugins()
-                        plugins.playwright = false
+                        plugin.setEnabled(enabled, in: &plugins)
                         project.civic.plugins = plugins
                     }
-                    self.pluginDrafts[society.id] = nil
                 }
             }
-            disconnect.isBordered = false
-            disconnect.isEnabled = !busy
-            actions.append(disconnect)
+            toggle.isEnabled = !busy
+            let labels = column([text(plugin.title, size: 15, weight: .semibold),
+                                 text(plugin.detail, size: 12, color: Palette.muted)], spacing: 4)
+            let item = row([labels, horizontalSpace(), toggle], spacing: 14)
+            item.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+            Palette.surface(item, color: Palette.ink.withAlphaComponent(0.035), radius: 14)
+            content.addArrangedSubview(item)
+            stretch(item, in: content)
         }
-        actions.append(horizontalSpace())
-        actions.append(connect)
-        let state: String
-        if !saved.einoEnabled { state = "Enable Eino ADK to use this plugin." }
-        else if society.agents.isEmpty { state = "Add an agent to give it browser access." }
-        else if saved.playwright && society.agents.contains(where: { $0.id == saved.agentID }) { state = "Connected · " + (saved.origin ?? "") }
-        else { state = "Visit and read pages by default." }
-        addPluginRow(text(notice.isEmpty ? state : notice, size: 12, color: Palette.muted), to: browser)
-        addPluginRow(row(actions), to: browser)
-        addPluginRow(browser, to: content)
-    }
-
-    private func pluginPanel(title: String, description: String) -> NSStackView {
-        let panel = column(spacing: 10)
-        panel.edgeInsets = NSEdgeInsets(top: 15, left: 16, bottom: 14, right: 16)
-        Palette.surface(panel, color: Palette.ink.withAlphaComponent(0.035), radius: 16)
-        addPluginRow(text(title, size: 16, weight: .semibold), to: panel)
-        addPluginRow(text(description, size: 13, color: Palette.muted), to: panel)
-        return panel
-    }
-
-    private func addPluginRow(_ view: NSView, to panel: NSStackView) {
-        panel.addArrangedSubview(view)
-        stretch(view, in: panel)
+        if !notice.isEmpty {
+            let status = text(notice, size: 12, color: Palette.danger)
+            content.addArrangedSubview(status)
+            stretch(status, in: content)
+        }
     }
 
     private func settings(in root: NSView) {
@@ -808,9 +882,11 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
             var configured = society
             configured.views = draftViews
             let new = configured
+            let preferences = draftSetup
             go(.preparing)
             perform {
                 try await self.store(new)
+                preferences.save(for: new.id)
                 try await Task.sleep(for: .milliseconds(520))
                 self.current = new.id
                 self.recipient = nil
@@ -1163,6 +1239,7 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
             guard response == .alertSecondButtonReturn, let self else { return }
             self.perform {
                 try await self.library.remove(society.id)
+                UserDefaults.standard.removeObject(forKey: SetupPreferences.key(for: society.id))
                 self.societies.removeAll { $0.id == society.id }
                 let prefix = society.id.uuidString + "/"
                 self.drafts = self.drafts.filter { !$0.key.hasPrefix(prefix) }
@@ -1620,8 +1697,9 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
             case .primitivism: policy = "Personal circles have up to five members."
             }
             add(panelCard(Preset.get(society.preset).name, policy))
-            if engine.usesEino && (society.civic.plugins?.einoEnabled ?? true) {
-                add(panelCard("Eino ADK", "Agents can search their memory, inspect society state and manage their own tasks."))
+            let setup = SetupPreferences.load(for: society.id)
+            if let template = setup.template {
+                add(panelCard(setup.mode.choice.title, template.choice.title))
             }
             let continuous = "Continuous"
             let limit = society.civic.requestLimit
@@ -2053,7 +2131,21 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
             measure()
             send?.isEnabled = self?.chatInputAvailable == true && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
-        let toolbar = row([picker, horizontalSpace(), send])
+        let enabled = society.civic.plugins ?? SocietyPlugins()
+        let attachmentOptions = [SocietyPlugin.files, .vision, .ocr].filter { $0.isEnabled(in: enabled) }
+        var actions: [NSView] = [picker]
+        if !attachmentOptions.isEmpty {
+            let attach = ActionButton("", symbol: "paperclip", height: 32) { [weak self] in
+                self?.attachFile(using: attachmentOptions, in: society, peer: peer)
+            }
+            attach.isBordered = false
+            attach.isEnabled = chatInputAvailable
+            attach.setAccessibilityLabel("Attach file")
+            attach.toolTip = "Attach file"
+            actions.append(attach)
+        }
+        actions += [horizontalSpace(), send]
+        let toolbar = row(actions)
         box.addArrangedSubview(toolbar)
         stretch(toolbar, in: box)
         let shortcut = "Return to send  ·  Shift–Return for a new line"
@@ -2106,6 +2198,39 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
     private var chatTask: Task<Void, Never>?
     private var chatInputAvailable: Bool {
         !busy || chatTask?.isCancelled == false || !unsavedOutgoing.isEmpty
+    }
+
+    private func attachFile(using options: [SocietyPlugin], in society: Society, peer: Agent?) {
+        guard chatInputAvailable, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Send to DeepSeek"
+        panel.message = "Choose a file for DeepSeek to process."
+        let picker = NSPopUpButton()
+        picker.addItems(withTitles: options.map(\.title))
+        if options.count > 1 {
+            panel.accessoryView = picker
+            panel.isAccessoryViewDisclosed = true
+        }
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard let self, result == .OK, let url = panel.url else { return }
+            let plugin = options[max(0, picker.indexOfSelectedItem)]
+            let slot = (peer?.connection ?? society.connection).slot
+            self.rememberDraft()
+            let key = self.draftKey
+            self.perform {
+                let content = try await self.core.prepareAttachment(at: url, mode: plugin.rawValue, slot: slot)
+                let insert: String
+                if plugin == .ocr { insert = "Recognized text from \(url.lastPathComponent):\n\(content)" }
+                else { insert = "[Attachment: \(url.lastPathComponent)] \(content)" }
+                let existing = self.drafts[key] ?? ""
+                let draft = existing.isEmpty ? insert : existing + "\n\n" + insert
+                self.drafts[key] = draft
+                if self.draftKey == key { self.stagedInput = draft }
+                self.refocusComposer = true
+            }
+        }
     }
 
     private func send(_ value: String, society: Society, fromFloatingComposer: Bool) {
@@ -2292,6 +2417,7 @@ final class RepublicController: NSObject, NSSearchFieldDelegate, NSTouchBarDeleg
                 social.outbox = current.outbox
                 social.revision = current.revision
                 social.requestLimit = current.requestLimit
+                social.plugins = current.plugins
                 latest.civic = social
                 if let latestReply, let index = latest.messages.firstIndex(where: { $0.id == latestReply.id }) {
                     latest.messages[index].discussionHandoff = latestReply.discussionHandoff

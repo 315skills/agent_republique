@@ -15,6 +15,13 @@ final class ActionButton: NSButton {
     var destructive = false { didSet { needsDisplay = true } }
     var quietHover = false { didSet { updateAppearance() } }
     var subtitle: String? { didSet { needsDisplay = true } }
+    var choicePreview: String? { didSet { needsDisplay = true } }
+    var choiceSelected: Bool? {
+        didSet {
+            setAccessibilityValue(choiceSelected == true ? "Selected" : "")
+            updateAppearance()
+        }
+    }
     var symbol: String? {
         didSet { invalidateIntrinsicContentSize(); needsDisplay = true }
     }
@@ -141,8 +148,9 @@ final class ActionButton: NSButton {
         } else {
             base = isBordered ? Palette.field : Palette.field.withAlphaComponent(0)
         }
-        let border: NSColor = focused ? Palette.muted : Palette.edge.withAlphaComponent((isBordered || isCurrent) && !emphasized ? 0.72 : 0)
-        layer.borderWidth = 1
+        let border: NSColor = choiceSelected == true ? Palette.ink.withAlphaComponent(0.74) : focused ? Palette.muted :
+            Palette.edge.withAlphaComponent(choiceSelected == nil && (isBordered || isCurrent) && !emphasized ? 0.72 : 0)
+        layer.borderWidth = choiceSelected == true ? 1.5 : 1
         layerColor(layer, key: "backgroundColor", to: base.cgColor, animated: animated)
         layerColor(layer, key: "borderColor", to: border.cgColor, animated: animated)
         needsDisplay = true
@@ -154,6 +162,17 @@ final class ActionButton: NSButton {
             (emphasized || navigationStyle && isCurrent) && isEnabled ? Palette.onAccent : Palette.ink
         let ink = foreground.withAlphaComponent(isEnabled ? 1 : 0.42)
         let labelFont = font ?? .systemFont(ofSize: 14)
+        if choiceSelected == true {
+            let y = choicePreview == nil ? rect.midY - 7.5 : isFlipped ? rect.minY + 10 : rect.maxY - 25
+            let marker = NSRect(x: rect.maxX - 25, y: y, width: 15, height: 15)
+            ink.setFill()
+            NSBezierPath(ovalIn: marker).fill()
+            drawSymbol("checkmark", color: Palette.onAccent, at: marker.insetBy(dx: 3, dy: 3))
+        }
+        if let choicePreview {
+            drawChoicePreview(choicePreview, in: rect, ink: ink, font: labelFont)
+            return
+        }
         let titleWidth = (title as NSString).size(withAttributes: [.font: labelFont]).width
         let imageWidth: CGFloat = mascot != nil ? 21 : (symbol == nil ? 0 : navigationStyle ? 24 : 17)
         let gap: CGFloat = imageWidth > 0 && !title.isEmpty ? 10 : 0
@@ -188,7 +207,42 @@ final class ActionButton: NSButton {
         }
     }
 
+    private func drawChoicePreview(_ preview: String, in rect: NSRect, ink: NSColor, font: NSFont) {
+        let direction: CGFloat = isFlipped ? -1 : 1
+        let tile = NSRect(x: rect.midX - 29, y: rect.midY + 22 * direction - 29, width: 58, height: 58)
+        ink.withAlphaComponent(0.085).setFill()
+        NSBezierPath(roundedRect: tile, xRadius: 16, yRadius: 16).fill()
+        drawSymbol(preview, color: ink, at: tile.insetBy(dx: 13, dy: 13))
+        let titleWidth = ceil((title as NSString).size(withAttributes: [.font: font]).width)
+        drawControlTitle(title, font: font, color: ink,
+                         in: NSRect(x: rect.midX - titleWidth / 2, y: rect.midY - 24 * direction - 11, width: titleWidth + 2, height: 22))
+        if let subtitle {
+            let detailFont = NSFont.systemFont(ofSize: 12)
+            let width = min(rect.width - 18, ceil((subtitle as NSString).size(withAttributes: [.font: detailFont]).width) + 2)
+            drawControlTitle(subtitle, font: detailFont, color: ink.withAlphaComponent(0.65),
+                             in: NSRect(x: rect.midX - width / 2, y: rect.midY - 44 * direction - 9, width: width, height: 18))
+        }
+    }
+
     @objc private func invoke() { handler?() }
+}
+
+@MainActor
+final class PluginSwitch: NSSwitch {
+    private let change: (Bool) -> Void
+
+    init(enabled: Bool, label: String, change: @escaping (Bool) -> Void) {
+        self.change = change
+        super.init(frame: .zero)
+        state = enabled ? .on : .off
+        setAccessibilityLabel(label)
+        target = self
+        action = #selector(toggle)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func toggle() { change(state == .on) }
 }
 
 @MainActor

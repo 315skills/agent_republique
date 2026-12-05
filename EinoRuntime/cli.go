@@ -12,11 +12,14 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 )
+
+var pluginNames = []string{"files", "vision", "ocr", "search", "fetch", "mcp", "playwright"}
 
 const help = `Agent Republic CLI
 
@@ -34,6 +37,9 @@ Usage: republic [-db PATH] [-budget N] [-thread UUID] COMMAND
   wake-due SOCIETY                    Run due agent check-ins
   export SOCIETY FILE                Export a society snapshot
   import FILE                       Import a society without replacing an existing one
+  plugins SOCIETY                   List plugin switches
+  plugin SOCIETY NAME on|off        Toggle a plugin for this society
+  attach files|vision|ocr PATH      Prepare a file for a chat message
   models                            List available DeepSeek models
 
 SOCIETY and AGENT accept their exact name or UUID.
@@ -118,10 +124,22 @@ func cli(ctx context.Context, args []string) error {
 	}
 	command, words := rest[0], rest[1:]
 	minMax := map[string][2]int{"list": {0, 0}, "show": {1, 1}, "history": {1, 2}, "new": {1, 3}, "rename": {2, 2},
-		"add-agent": {2, 2}, "chat": {2, 2}, "tell": {3, 3}, "continue": {2, 2}, "wake-due": {1, 1}, "export": {2, 2}, "import": {1, 1}, "models": {0, 0}}
+		"add-agent": {2, 2}, "chat": {2, 2}, "tell": {3, 3}, "continue": {2, 2}, "wake-due": {1, 1}, "export": {2, 2}, "import": {1, 1}, "models": {0, 0}, "plugins": {1, 1}, "plugin": {3, 3}, "attach": {2, 2}}
 	count, known := minMax[command]
 	if !known || len(words) < count[0] || len(words) > count[1] {
 		return errors.New("invalid arguments; run republic help")
+	}
+	if command == "attach" {
+		key, err := cliKey()
+		if err != nil {
+			return err
+		}
+		text, err := newDeepSeek(input{Credential: key}, nil).attach(ctx, words[1], words[0])
+		if err != nil {
+			return err
+		}
+		fmt.Println(text)
+		return nil
 	}
 	if command == "models" {
 		key, err := cliKey()
@@ -228,6 +246,28 @@ func cli(ctx context.Context, args []string) error {
 			fmt.Printf("%s [%s]: %s\n", doc.name(msg.AgentID), msg.ID, msg.Text)
 		}
 		return nil
+	case "plugins":
+		for _, name := range pluginNames {
+			enabled := doc.plugins.Has(name) || name == "playwright" && doc.plugins.Playwright
+			fmt.Printf("%s\t%t\n", name, enabled)
+		}
+		return nil
+	case "plugin":
+		name, mode := words[1], words[2]
+		if !slices.Contains(pluginNames, name) || mode != "on" && mode != "off" {
+			return errors.New("choose a plugin listed by republic plugins and set it to on or off")
+		}
+		if name == "playwright" {
+			doc.plugins.Playwright = mode == "on"
+		} else {
+			doc.plugins.Features = slices.DeleteFunc(doc.plugins.Features, func(feature string) bool { return feature == name })
+			if mode == "on" {
+				doc.plugins.Features = append(doc.plugins.Features, name)
+			}
+		}
+		putJSON(doc.civic, "plugins", doc.plugins)
+		putJSON(doc.root, "civicState", doc.civic)
+		return commitCLI(db, doc, original)
 	case "rename":
 		name := strings.TrimSpace(words[1])
 		if name == "" {

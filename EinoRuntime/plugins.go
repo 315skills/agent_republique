@@ -15,22 +15,54 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudwego/eino/components/tool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type plugins struct {
-	Eino       *bool  `json:"eino,omitempty"`
-	Playwright bool   `json:"playwright"`
-	AgentID    string `json:"agentID,omitempty"`
-	Origin     string `json:"origin,omitempty"`
-	Interact   bool   `json:"interact"`
+	Features   []string `json:"features,omitempty"`
+	Playwright bool     `json:"playwright"`
+	AgentID    string   `json:"agentID,omitempty"`
+	Origin     string   `json:"origin,omitempty"`
+	Interact   bool     `json:"interact"`
 }
 
-func (p plugins) einoEnabled() bool { return p.Eino == nil || *p.Eino }
+func (p plugins) Has(feature string) bool {
+	for _, item := range p.Features {
+		if item == feature {
+			return true
+		}
+	}
+	return false
+}
 
 func (p plugins) allowed(agent string) bool {
-	return p.einoEnabled() && p.Playwright && agent != "" && agent == p.AgentID && p.Origin != ""
+	return p.Playwright && agent != "" && agent == p.AgentID && p.Origin != ""
+}
+
+var httpsLink = regexp.MustCompile(`https://[^\s<>"\x60]+`)
+
+func turnBrowser(s *societyDocument, source message) *browserSession {
+	if !s.plugins.Playwright || source.RecipientID != "" {
+		return nil
+	}
+	// These fields are scoped to this run. The stored plugin settings live in s.civic.
+	s.plugins.AgentID = ""
+	s.plugins.Origin = ""
+	fields := strings.Fields(source.Text)
+	s.plugins.Interact = len(fields) > 0 && fields[0] == "/browse"
+	for _, raw := range httpsLink.FindAllString(source.Text, -1) {
+		u, err := url.Parse(strings.TrimRight(raw, ").,;!?]}"))
+		if err != nil || u.User != nil {
+			continue
+		}
+		origin, err := browserOrigin("https://" + u.Host)
+		if err != nil {
+			continue
+		}
+		s.plugins.Origin = origin
+		return &browserSession{origin: origin, remaining: 8}
+	}
+	return nil
 }
 
 const managedMCPVersion = "0.0.86"
@@ -46,6 +78,8 @@ func playwrightDirectory() (string, error) {
 	return filepath.Join(filepath.Dir(db), "Plugins", "Playwright"), nil
 }
 
+var publicHostname = regexp.MustCompile(`^[a-z0-9.-]+[a-z]$`)
+
 func browserOrigin(raw string) (string, error) {
 	origin, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || origin.Scheme != "https" || origin.Hostname() == "" || origin.User != nil ||
@@ -53,7 +87,7 @@ func browserOrigin(raw string) (string, error) {
 		return "", errors.New("Enter an HTTPS origin like https://example.com.")
 	}
 	host := strings.ToLower(strings.TrimSuffix(origin.Hostname(), "."))
-	if !strings.Contains(host, ".") || net.ParseIP(host) != nil || strings.HasSuffix(host, ".local") ||
+	if !strings.Contains(host, ".") || !publicHostname.MatchString(host) || net.ParseIP(host) != nil || strings.HasSuffix(host, ".local") ||
 		strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".internal") {
 		return "", errors.New("Choose a public HTTPS hostname.")
 	}
@@ -170,20 +204,20 @@ func (b *browserSession) call(ctx context.Context, name string, args map[string]
 }
 
 type navigateArgs struct {
-	URL string `json:"url" jsonschema:"description=HTTPS address within the allowed origin"`
+	URL string `json:"url" jsonschema:"HTTPS address within the allowed origin"`
 }
 type browserClickArgs struct {
-	Ref     string `json:"ref" jsonschema:"description=Element reference from the latest browser snapshot"`
-	Element string `json:"element" jsonschema:"description=Human-readable element name"`
+	Ref     string `json:"ref" jsonschema:"Element reference from the latest browser snapshot"`
+	Element string `json:"element" jsonschema:"Human-readable element name"`
 }
 type browserTypeArgs struct {
-	Ref     string `json:"ref" jsonschema:"description=Element reference from the latest browser snapshot"`
-	Element string `json:"element" jsonschema:"description=Human-readable field name"`
-	Text    string `json:"text" jsonschema:"description=Text to type into the field"`
+	Ref     string `json:"ref" jsonschema:"Element reference from the latest browser snapshot"`
+	Element string `json:"element" jsonschema:"Human-readable field name"`
+	Text    string `json:"text" jsonschema:"Text to type into the field"`
 }
 
-func (b *browserSession) tools(interact bool) ([]tool.BaseTool, error) {
-	var list []tool.BaseTool
+func (b *browserSession) tools(interact bool) ([]agentTool, error) {
+	var list []agentTool
 	if err := infer("browser_navigate", "Open a page on "+b.origin+" in the isolated browser.", func(ctx context.Context, in navigateArgs) (string, error) {
 		u, err := url.Parse(in.URL)
 		if err != nil || u.User != nil || u.Scheme != "https" || "https://"+strings.ToLower(u.Host) != b.origin {

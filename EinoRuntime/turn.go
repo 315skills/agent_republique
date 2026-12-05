@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-
-	"github.com/cloudwego/eino/schema"
 )
 
 type turnCommand struct {
@@ -35,9 +33,11 @@ type turnReply struct {
 	} `json:"handoff"`
 }
 
-type turnTransport func(context.Context, connection, string, []wireMessage, []wireTool, bool) (*schema.Message, error)
+type turnTransport func(context.Context, connection, string, []wireMessage, []wireTool, bool) (*wireMessage, error)
 
 type turnRunner struct {
+	provider  func(connection, string) (deepSeek, error)
+	external  *externalMCP
 	browser   *browserSession
 	society   *societyDocument
 	source    message
@@ -47,13 +47,19 @@ type turnRunner struct {
 	progress  func(*societyDocument, message) error
 }
 
-func (t *turnRunner) send(ctx context.Context, agent member, messages []wireMessage, tools []wireTool, thinkingDisabled bool) (*schema.Message, error) {
+func (t *turnRunner) send(ctx context.Context, agent member, messages []wireMessage, tools []wireTool, thinkingDisabled bool) (*wireMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	if t.remaining == 0 {
 		return nil, requestFailure{code: "budget"}
 	}
+	conn, model := t.target(agent)
+	t.remaining--
+	return t.http(ctx, conn, model, messages, tools, thinkingDisabled)
+}
+
+func (t *turnRunner) target(agent member) (connection, string) {
 	conn := t.society.Connection
 	if agent.Connection != nil {
 		conn = *agent.Connection
@@ -65,12 +71,11 @@ func (t *turnRunner) send(ctx context.Context, agent member, messages []wireMess
 	if model == "" {
 		model = t.society.Model
 	}
-	t.remaining--
-	return t.http(ctx, conn, model, messages, tools, thinkingDisabled)
+	return conn, model
 }
 
 func (t *turnRunner) structured(ctx context.Context, agent member, instruction, prompt string) (string, error) {
-	msg, err := t.send(ctx, agent, []wireMessage{{Role: schema.System, Content: instruction}, {Role: schema.User, Content: prompt}}, nil, false)
+	msg, err := t.send(ctx, agent, []wireMessage{{Role: "system", Content: instruction}, {Role: "user", Content: prompt}}, nil, false)
 	if err != nil {
 		return "", err
 	}

@@ -11,8 +11,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/cloudwego/eino/schema"
 )
 
 func TestDeepSeekTransport(t *testing.T) {
@@ -45,7 +43,7 @@ func TestDeepSeekTransport(t *testing.T) {
 	if err != nil || strings.Join(ids, ",") != "a,z" {
 		t.Fatalf("models: %v, %v", ids, err)
 	}
-	msg, usage, err := d.completion(context.Background(), []wireMessage{{Role: schema.User, Content: "search"}},
+	msg, usage, err := d.completion(context.Background(), []wireMessage{{Role: "user", Content: "search"}},
 		[]wireTool{{Type: "function", Function: functionSpec{Name: "recall"}}}, true, true)
 	if err != nil || msg == nil || len(msg.ToolCalls) != 1 || usage.Input == nil || *usage.Input != 12 {
 		t.Fatalf("completion: %v, %v, %v", msg, usage, err)
@@ -66,7 +64,7 @@ func TestNativeModelWaitsForRequestBudget(t *testing.T) {
 	}
 	provider := deepSeek{notify: pipe.out.Encode}
 	model := &bridgeModel{channel: pipe, native: &provider}
-	_, err := model.Generate(context.Background(), []*schema.Message{schema.UserMessage("fixture")})
+	_, err := model.Generate(context.Background(), []*wireMessage{&wireMessage{Role: "user", Content: "fixture"}})
 	if err == nil || !strings.Contains(err.Error(), "not authorized") {
 		t.Fatalf("request should stop at the budget boundary: %v", err)
 	}

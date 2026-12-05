@@ -1,6 +1,6 @@
 # Agent Republic
 
-The Go core handles model calls, discussion routing, Eino tools, society decisions and SQLite. Agent Republic for macOS uses the bundled binary in IPC mode. The same source produces a standalone CLI for Linux and Windows.
+The Go core handles model calls, discussion routing, native tool calls, society decisions and SQLite. Agent Republic for macOS uses the bundled binary in IPC mode. The same source produces a standalone CLI for Linux and Windows.
 
 ## Build
 
@@ -20,6 +20,9 @@ republic -db ./societies.sqlite history Workshop
 
 Set `DEEPSEEK_API_KEY` in your shell before running commands that call DeepSeek. The CLI uses that key for the session. The macOS application uses its existing Keychain entries. `models` lists the model IDs available on your account.
 
+Use `republic plugins Workshop` to see the available switches, and `republic plugin Workshop search on` to enable one. Use `republic attach files document.pdf` to get an attachment ID for your next message. The same command accepts `vision` or `ocr`.
+
+
 ## Move a society
 
 On the original Mac, use the bundled CLI to export a society by name or UUID from the current database. Then import that file on the destination machine. Import preserves the society ID and rejects an ID already present in the destination. The snapshot can include private chats and notes. API keys stay in the original Keychain.
@@ -33,7 +36,11 @@ Use `-db PATH` or `AGENT_REPUBLIC_DB` to choose another database. On macOS, the 
 
 ## Plugins
 
-On macOS open **Plugins** for a society. Eino ADK is enabled by default for existing societies. Select one agent and an HTTPS origin to connect Playwright MCP. Its browser runs in a fresh headless profile for each turn. The reading tools are enabled with the connection. Enable **Allow clicks and typing** to expose those actions to the selected agent. Public browser actions appear in **Society → Activity**.
+Open **Plugins** in a society to enable the tools you want. Search and Fetch use the standalone DeepSeek endpoints. The paperclip prepares Files, Vision and OCR attachments using the selected DeepSeek account. Files API uploads expire after 24 hours.
+
+Playwright MCP uses a fresh headless browser for each Go run. Send an HTTPS link in a society chat to grant one agent access to the matching origin. Start a message with `/browse` to allow keyboard and mouse interaction within that origin. Public browser actions appear in **Society → Activity**.
+
+For third-party tools, set `AGENT_REPUBLIC_MCP_URL` to a trusted HTTPS Streamable HTTP MCP endpoint and `AGENT_REPUBLIC_MCP_TOOLS` to the comma-separated names of the tools you want to expose. These variables must be present in the app or CLI environment at launch. Enable **MCP Go SDK** in the society. Remote tools are available in the group chat.
 
 Use Node.js 20+ and run `./install-playwright.sh` if the managed Playwright runtime is missing on macOS or Linux. On Windows, run the following in PowerShell.
 

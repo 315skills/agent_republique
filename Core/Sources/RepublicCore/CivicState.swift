@@ -97,13 +97,12 @@ public struct AgentTask: Codable, Identifiable, Sendable {
 }
 
 public struct SocietyPlugins: Codable, Sendable {
-    public var eino: Bool? = nil
+    public var features: [String]? = nil
     public var playwright = false
     public var agentID: UUID? = nil
     public var origin: String? = nil
     public var interact = false
 
-    public var einoEnabled: Bool { eino ?? true }
     public init() {}
 }
 

@@ -13,8 +13,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/cloudwego/eino/schema"
 )
 
 type deepSeek struct {
@@ -131,10 +129,10 @@ func (d deepSeek) models(ctx context.Context) ([]string, error) {
 	return ids, nil
 }
 
-func (d deepSeek) completion(ctx context.Context, messages []wireMessage, tools []wireTool, structured, disableThinking bool) (*schema.Message, tokenUsage, error) {
+func (d deepSeek) completion(ctx context.Context, messages []wireMessage, tools []wireTool, structured, disableThinking bool) (*wireMessage, tokenUsage, error) {
 	var response struct {
 		Choices []struct {
-			Message *schema.Message `json:"message"`
+			Message *wireMessage `json:"message"`
 		} `json:"choices"`
 		Usage tokenUsage `json:"usage"`
 	}
