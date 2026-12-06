@@ -4,8 +4,8 @@ xcuserdata/
 DerivedData/
 .build/
 
-/EinoRuntime/bin/
-/EinoRuntime/dist/
+/GoRuntime/bin/
+/GoRuntime/dist/
 node_modules/
 playwright-runtime/
 
@@ -21,3 +21,5 @@ playwright-runtime/
 *.p12
 *.pfx
 /exports/
+
+/dist/

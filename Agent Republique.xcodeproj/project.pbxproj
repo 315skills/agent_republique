@@ -1,0 +1,204 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		B10000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAttachments.swift; sourceTree = "<group>"; };
+		B20000000000000000000000 = {isa = PBXBuildFile; fileRef = B10000000000000000000000; };
+		B10000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerOnboarding.swift; sourceTree = "<group>"; };
+		B20000000000000000000001 = {isa = PBXBuildFile; fileRef = B10000000000000000000001; };
+		B10000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerSimulation.swift; sourceTree = "<group>"; };
+		B20000000000000000000002 = {isa = PBXBuildFile; fileRef = B10000000000000000000002; };
+		B10000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerSociety.swift; sourceTree = "<group>"; };
+		B20000000000000000000003 = {isa = PBXBuildFile; fileRef = B10000000000000000000003; };
+		B10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerAgentEditor.swift; sourceTree = "<group>"; };
+		B20000000000000000000004 = {isa = PBXBuildFile; fileRef = B10000000000000000000004; };
+		B10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerScheduledTurns.swift; sourceTree = "<group>"; };
+		B20000000000000000000005 = {isa = PBXBuildFile; fileRef = B10000000000000000000005; };
+		A10000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MascotView.swift; sourceTree = "<group>"; };
+		A10000000000000000000012 = {isa = PBXBuildFile; fileRef = A10000000000000000000011; };
+		A10000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interface.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 = {isa = PBXBuildFile; fileRef = A10000000000000000000013; };
+		A10000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepublicController.swift; sourceTree = "<group>"; };
+		A10000000000000000000016 = {isa = PBXBuildFile; fileRef = A10000000000000000000015; };
+		A10000000000000000000017 = {isa = XCLocalSwiftPackageReference; relativePath = Core; };
+		A10000000000000000000018 = {isa = XCSwiftPackageProductDependency; package = A10000000000000000000017; productName = RepublicCore; };
+		A10000000000000000000019 = {isa = PBXBuildFile; productRef = A10000000000000000000018; };
+		A10000000000000000000020 = {isa = PBXFileReference; lastKnownFileType = folder; path = Core; sourceTree = "<group>"; };
+		A10000000000000000000021 /* republic-core */ = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			path = "GoRuntime/bin/republic-core";
+			sourceTree = SOURCE_ROOT;
+		};
+		A10000000000000000000022 /* republic-core in Executables */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000021;
+			settings = { ATTRIBUTES = (CodeSignOnCopy, ); };
+		};
+		A10000000000000000000023 /* Embed Go Core */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (A10000000000000000000022);
+			name = "Embed Go Core";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000001 /* main.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = A10000000000000000000002 /* main.swift */;
+		};
+		A10000000000000000000002 /* main.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = main.swift;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Agent Republique.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = "Agent Republique.app";
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		A10000000000000000000004 /* Root group */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000005 /* Agent Republique */,
+				A10000000000000000000006 /* Products */,
+				A10000000000000000000020 /* Core */,
+				A10000000000000000000021 /* republic-core */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* Agent Republique */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000002 /* main.swift */, A10000000000000000000011, A10000000000000000000013, A10000000000000000000015, B10000000000000000000000, B10000000000000000000001, B10000000000000000000002, B10000000000000000000003, B10000000000000000000004, B10000000000000000000005);
+			path = "Agent Republique";
+			sourceTree = "<group>";
+		};
+		A10000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000003 /* Agent Republique.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000001 /* main.swift in Sources */, A10000000000000000000012, A10000000000000000000014, A10000000000000000000016, B20000000000000000000000, B20000000000000000000001, B20000000000000000000002, B20000000000000000000003, B20000000000000000000004, B20000000000000000000005);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000019);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000009 /* Agent Republique */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000C /* Target configurations */;
+			buildPhases = (
+				A10000000000000000000007 /* Sources */,
+				A10000000000000000000008 /* Frameworks */,
+				A10000000000000000000023 /* Embed Go Core */,
+			);
+			buildRules = ();
+			dependencies = ();
+			packageProductDependencies = (A10000000000000000000018);
+			name = "Agent Republique";
+			productName = "Agent Republique";
+			productReference = A10000000000000000000003 /* Agent Republique.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1000000000000000000000A /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = YES; };
+			buildConfigurationList = A1000000000000000000000B /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A10000000000000000000004 /* Root group */;
+			productRefGroup = A10000000000000000000006 /* Products */;
+			packageReferences = (A10000000000000000000017);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000009 /* Agent Republique */);
+		};
+		A1000000000000000000000B /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000D /* Debug */,
+				A1000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000C /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000F /* Debug */,
+				A10000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		A1000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.agent-republique";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				PRODUCT_NAME = "Agent Republique";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.agent-republique";
+				INFOPLIST_KEY_CFBundleDisplayName = "$(PRODUCT_NAME)";
+				PRODUCT_NAME = "Agent Republique";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+	};
+	rootObject = A1000000000000000000000A /* Project object */;
+}
